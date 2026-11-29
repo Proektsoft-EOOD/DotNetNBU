@@ -1,0 +1,301 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?application progid="SMath Solver" version="1.3.0.9126"?>
+<worksheet xmlns="http://smath.info/schemas/worksheet/1.0">
+  <settings ppi="144">
+    <identity>
+      <id>3090c70e-e22e-40b5-866b-f9dc47cedee3</id>
+      <revision>9</revision>
+    </identity>
+    <calculation>
+      <precision>4</precision>
+      <exponentialThreshold>5</exponentialThreshold>
+      <trailingZeros>false</trailingZeros>
+      <significantDigitsMode>false</significantDigitsMode>
+      <mixedNumbers>false</mixedNumbers>
+      <roundingMode>0</roundingMode>
+      <approximateEqualAccuracy>3</approximateEqualAccuracy>
+      <fractions>decimal</fractions>
+    </calculation>
+    <pageModel active="false" viewMode="2" printGrid="false" printAreas="true" simpleEqualsOnly="false" printBackgroundImages="true" hideElementsHighlightings="false">
+      <paper id="9" orientation="Portrait" width="827" height="1169" />
+      <margins left="39" right="39" top="49" bottom="49" />
+      <header alignment="Center" color="#a9a9a9">&amp;[DATE] &amp;[TIME] - &amp;[FILENAME]</header>
+      <footer alignment="Center" color="#a9a9a9">&amp;[PAGENUM] / &amp;[COUNT]</footer>
+      <backgrounds />
+    </pageModel>
+    <dependencies>
+      <assembly name="SMath Core" version="1.73.9126.0" guid="a37cba83-b69c-4c71-9992-55ff666763bd" />
+      <assembly name="MathRegion" version="1.73.9126.0" guid="02f1ab51-215b-466e-a74d-5d8b1cf85e8d" />
+      <assembly name="SpecialFunctions" version="1.73.9126.0" guid="2814e667-4e12-48b1-8d51-194e480eabc5" />
+    </dependencies>
+  </settings>
+  <regions type="content">
+    <region left="0" top="0" width="62" height="24" color="#000000" fontSize="10">
+      <math decimalPlaces="15" roundingMode="1" exponentialThreshold="12">
+        <input>
+          <e type="operand">n</e>
+          <e type="operand">200</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="63" top="0" width="171" height="26" color="#000000" fontSize="10">
+      <math>
+        <input>
+          <e type="operand">i</e>
+          <e type="operand">j</e>
+          <e type="function" args="2">f</e>
+          <e type="operand">100</e>
+          <e type="function" args="1">random</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="261" top="0" width="133" height="26" color="#000000" fontSize="10">
+      <math decimalPlaces="15" roundingMode="1" exponentialThreshold="12">
+        <input>
+          <e type="operand">A</e>
+          <e type="operand">n</e>
+          <e type="operand">n</e>
+          <e type="function" args="2">matrix</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="405" top="0" width="133" height="26" color="#000000" fontSize="10">
+      <math decimalPlaces="15" roundingMode="1" exponentialThreshold="12">
+        <input>
+          <e type="operand">B</e>
+          <e type="operand">n</e>
+          <e type="operand">n</e>
+          <e type="function" args="2">matrix</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="0" top="27" width="183" height="101" color="#000000" fontSize="10">
+      <math>
+        <input>
+          <e type="operand">i</e>
+          <e type="operand">1</e>
+          <e type="operand">n</e>
+          <e type="function" args="2">range</e>
+          <e type="operand">j</e>
+          <e type="operand">1</e>
+          <e type="operand">n</e>
+          <e type="function" args="2">range</e>
+          <e type="operand">A</e>
+          <e type="operand">i</e>
+          <e type="operand">j</e>
+          <e type="function" args="3">el</e>
+          <e type="operand">i</e>
+          <e type="operand">j</e>
+          <e type="function" args="2">f</e>
+          <e type="operator" args="2">:</e>
+          <e type="operand">B</e>
+          <e type="operand">i</e>
+          <e type="operand">j</e>
+          <e type="function" args="3">el</e>
+          <e type="operand">i</e>
+          <e type="operand">j</e>
+          <e type="function" args="2">f</e>
+          <e type="operand">0.1</e>
+          <e type="operator" args="2">*</e>
+          <e type="operator" args="2">:</e>
+          <e type="operand">2</e>
+          <e type="operand">1</e>
+          <e type="function" args="4">line</e>
+          <e type="function" args="3">for</e>
+          <e type="function" args="3">for</e>
+        </input>
+      </math>
+    </region>
+    <region left="198" top="36" width="168" height="150" color="#000000" fontSize="10">
+      <math matrixOptions="0,0,5,7">
+        <input>
+          <e type="operand">A</e>
+        </input>
+        <result action="numeric">
+          <e type="operand">92</e>
+          <e type="operand">98</e>
+          <e type="operand">27</e>
+          <e type="operand">50</e>
+          <e type="operand">89</e>
+          <e type="operand">40</e>
+          <e type="operand">68</e>
+          <e type="operand">72</e>
+          <e type="operand">16</e>
+          <e type="operand">36</e>
+          <e type="operand">21</e>
+          <e type="operand">68</e>
+          <e type="operand">69</e>
+          <e type="operand">25</e>
+          <e type="operand">97</e>
+          <e type="operand">7</e>
+          <e type="operand">64</e>
+          <e type="operand">38</e>
+          <e type="operand">68</e>
+          <e type="operand">27</e>
+          <e type="operand">50</e>
+          <e type="operand">37</e>
+          <e type="operand">61</e>
+          <e type="operand">79</e>
+          <e type="operand">0</e>
+          <e type="operand">28</e>
+          <e type="operand">29</e>
+          <e type="operand">41</e>
+          <e type="operand">37</e>
+          <e type="operand">2</e>
+          <e type="operand">89</e>
+          <e type="operand">10</e>
+          <e type="operand">13</e>
+          <e type="operand">39</e>
+          <e type="operand">45</e>
+          <e type="operand">7</e>
+          <e type="operand">5</e>
+          <e type="function" args="37">mat</e>
+        </result>
+      </math>
+    </region>
+    <region left="396" top="36" width="208" height="150" color="#000000" fontSize="10">
+      <math matrixOptions="0,0,5,7">
+        <input>
+          <e type="operand">B</e>
+        </input>
+        <result action="numeric">
+          <e type="operand">6</e>
+          <e type="operand">6.6</e>
+          <e type="operand">8.2</e>
+          <e type="operand">1.1</e>
+          <e type="operand">9.2</e>
+          <e type="operand">3.5</e>
+          <e type="operand">4</e>
+          <e type="operand">3.6</e>
+          <e type="operand">2.6</e>
+          <e type="operand">1.9</e>
+          <e type="operand">0.4</e>
+          <e type="operand">0.5</e>
+          <e type="operand">0</e>
+          <e type="operand">8.5</e>
+          <e type="operand">9.6</e>
+          <e type="operand">1.4</e>
+          <e type="operand">6.2</e>
+          <e type="operand">0.6</e>
+          <e type="operand">8.1</e>
+          <e type="operand">2.7</e>
+          <e type="operand">9.1</e>
+          <e type="operand">4.3</e>
+          <e type="operand">0.5</e>
+          <e type="operand">4</e>
+          <e type="operand">5.1</e>
+          <e type="operand">9.3</e>
+          <e type="operand">1.5</e>
+          <e type="operand">5</e>
+          <e type="operand">9.3</e>
+          <e type="operand">9.7</e>
+          <e type="operand">8</e>
+          <e type="operand">3.8</e>
+          <e type="operand">8.4</e>
+          <e type="operand">9.3</e>
+          <e type="operand">6.7</e>
+          <e type="operand">7</e>
+          <e type="operand">5</e>
+          <e type="function" args="37">mat</e>
+        </result>
+      </math>
+    </region>
+    <region left="0" top="171" width="101" height="26" color="#000000" fontSize="10">
+      <math>
+        <input>
+          <e type="operand">t1</e>
+          <e type="operand">0</e>
+          <e type="function" args="1">time</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="0" top="198" width="477" height="150" color="#000000" fontSize="10">
+      <math decimalPlaces="3" matrixOptions="0,0,6,7">
+        <input>
+          <e type="operand">C</e>
+          <e type="operand">A</e>
+          <e type="operand">B</e>
+          <e type="operator" args="2">*</e>
+          <e type="operator" args="2">:</e>
+        </input>
+        <result action="numeric">
+          <e type="operand">45625.8</e>
+          <e type="operand">49466.7</e>
+          <e type="operand">44125.6</e>
+          <e type="operand">49675.6</e>
+          <e type="operand">50508.2</e>
+          <e type="operand">43868.1</e>
+          <e type="operand">47554.6</e>
+          <e type="operand">48301.5</e>
+          <e type="operand">46666.8</e>
+          <e type="operand">50602.7</e>
+          <e type="operand">52059</e>
+          <e type="operand">46680.9</e>
+          <e type="operand">51282.4</e>
+          <e type="operand">50413.7</e>
+          <e type="operand">50633.1</e>
+          <e type="operand">55334.5</e>
+          <e type="operand">54169.5</e>
+          <e type="operand">47845.2</e>
+          <e type="operand">47355.2</e>
+          <e type="operand">47702.8</e>
+          <e type="operand">47337.1</e>
+          <e type="operand">48555.7</e>
+          <e type="operand">50813.2</e>
+          <e type="operand">45202.1</e>
+          <e type="operand">49491.8</e>
+          <e type="operand">48956.3</e>
+          <e type="operand">48034.2</e>
+          <e type="operand">51576.3</e>
+          <e type="operand">53536.6</e>
+          <e type="operand">46729.7</e>
+          <e type="operand">45243</e>
+          <e type="operand">47316.7</e>
+          <e type="operand">46209.8</e>
+          <e type="operand">45721.9</e>
+          <e type="operand">51415.5</e>
+          <e type="operand">45008.5</e>
+          <e type="operand">48238.9</e>
+          <e type="operand">45901.8</e>
+          <e type="operand">50085.5</e>
+          <e type="operand">47973.9</e>
+          <e type="operand">49491.6</e>
+          <e type="operand">46184.9</e>
+          <e type="operand">7</e>
+          <e type="operand">6</e>
+          <e type="function" args="44">mat</e>
+        </result>
+      </math>
+    </region>
+    <region left="0" top="351" width="101" height="26" color="#000000" fontSize="10">
+      <math>
+        <input>
+          <e type="operand">t2</e>
+          <e type="operand">0</e>
+          <e type="function" args="1">time</e>
+          <e type="operator" args="2">:</e>
+        </input>
+      </math>
+    </region>
+    <region left="126" top="351" width="129" height="24" color="#000000" fontSize="10">
+      <math>
+        <input>
+          <e type="operand">t2</e>
+          <e type="operand">t1</e>
+          <e type="operator" args="2">-</e>
+        </input>
+        <contract>
+          <e type="operand" style="unit">ms</e>
+        </contract>
+        <result action="numeric">
+          <e type="operand">3663</e>
+        </result>
+      </math>
+    </region>
+  </regions>
+</worksheet>

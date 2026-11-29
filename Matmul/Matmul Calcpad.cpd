@@ -1,0 +1,10 @@
+n = 1000
+#hide
+A = random(mfill(matrix_hp(n; n); 1dm))
+B = random(mfill(matrix_hp(n; n); 2cm))
+#show
+A
+t1 = timer(0)
+C = A*B|mm^2
+t2 = timer(0)
+t2 - t1|ms

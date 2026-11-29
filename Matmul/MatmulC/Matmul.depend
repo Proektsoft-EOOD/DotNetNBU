@@ -1,0 +1,18 @@
+# depslib dependency file v1.0
+1755767247 source:c:\users\proek\documents\Научни публикации\matmul\main.c
+	<stdio.h>
+	<stdlib.h>
+	<time.h>
+
+1755767247 source:g:\Моят диск\projects\Научни публикации\vsu 2025\matmul\main.c
+	<stdio.h>
+	<stdlib.h>
+	<time.h>
+
+1768347733 source:c:\users\proek\source\repos\matmul\matmulc\main.c
+	<stdio.h>
+	<stdlib.h>
+	<time.h>
+	<immintrin.h>
+	<omp.h>
+
