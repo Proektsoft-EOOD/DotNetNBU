@@ -16,3 +16,10 @@
 	<immintrin.h>
 	<omp.h>
 
+1768409402 source:c:\users\proek\documents\github\dotnetnbu\matmul\matmulc\main.c
+	<stdio.h>
+	<stdlib.h>
+	<time.h>
+	<immintrin.h>
+	<omp.h>
+

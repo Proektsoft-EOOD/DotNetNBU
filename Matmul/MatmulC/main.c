@@ -3,6 +3,22 @@
 #include <time.h>
 #include <immintrin.h>
 #include <omp.h>
+#include <string.h>
+#include <math.h>
+
+// OpenBLAS (CBLAS interface) - declared here directly, so no cblas.h is needed.
+// Link with libopenblas.dll from ../Matmul (the same DLL used by the C# project).
+enum CBLAS_ORDER     { CblasRowMajor = 101, CblasColMajor = 102 };
+enum CBLAS_TRANSPOSE { CblasNoTrans = 111, CblasTrans = 112, CblasConjTrans = 113 };
+
+void cblas_dgemm(enum CBLAS_ORDER order,
+                 enum CBLAS_TRANSPOSE transA, enum CBLAS_TRANSPOSE transB,
+                 int m, int n, int k,
+                 double alpha, const double *a, int lda,
+                 const double *b, int ldb,
+                 double beta, double *c, int ldc);
+char *openblas_get_config(void);
+int openblas_get_num_threads(void);
 
 //Naive algorithm
 void matmul_naive(double **A, double **B, double **C, int n) {
@@ -93,6 +109,40 @@ void matmul_omp_simd_pointers(double **A, double **B, double **C, int n) {
     }
 }
 
+void matmul_openblas(double **A, double **B, double **C, int n) {
+    size_t rowBytes = (size_t)n * sizeof(double);
+    double *a = malloc(rowBytes * n);
+    double *b = malloc(rowBytes * n);
+    double *c = malloc(rowBytes * n);
+
+    for (int i = 0; i < n; i++) {
+        memcpy(a + (size_t)i * n, A[i], rowBytes);
+        memcpy(b + (size_t)i * n, B[i], rowBytes);
+    }
+
+    cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+                n, n, n,
+                1.0, a, n,
+                b, n,
+                0.0, c, n);
+
+    for (int i = 0; i < n; i++)
+        memcpy(C[i], c + (size_t)i * n, rowBytes);
+
+    free(a);
+    free(b);
+    free(c);
+}
+
+double max_abs_diff(double **X, double **Y, int n) {
+    double d = 0.0;
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) {
+            double e = fabs(X[i][j] - Y[i][j]);
+            if (e > d) d = e;
+        }
+    return d;
+}
 
 double **alloc_matrix(int n) {
     double **M = malloc(n * sizeof(double *));
@@ -108,12 +158,13 @@ void free_matrix(double **M, int n) {
 }
 
 int main() {
-    for (int k = 0; k < 4; k++) {
+    printf("OpenBLAS: %s, %d threads\n", openblas_get_config(), openblas_get_num_threads());
+    for (int k = 0; k < 5; k++) {
         int n;
         printf("\nMatrix size: ");
         scanf("%d", &n);
 		if(n == 0) break;
-        printf("\nCalculating, please wait...\n");
+        // printf("\nCalculating, please wait...\n");
 
         double **A = alloc_matrix(n);
         double **B = alloc_matrix(n);
@@ -126,13 +177,19 @@ int main() {
                 B[i][j] = (double)rand() / RAND_MAX;
             }
 
-        clock_t start = clock();
-        double **C1 = alloc_matrix(n);
-        matmul_naive(A, B, C1, n);
-        clock_t end = clock();
-        double elapsed = (double)(end - start) * 1000 / CLOCKS_PER_SEC;
-        printf("Naive matrix multiplication:          %.2f ms\n", elapsed);
-        free_matrix(C1, n);
+        clock_t start, end;
+        double elapsed;
+
+        if (n < 3000)
+        {
+            start = clock();
+            double **C1 = alloc_matrix(n);
+            matmul_naive(A, B, C1, n);
+            end = clock();
+            elapsed = (double)(end - start) * 1000 / CLOCKS_PER_SEC;
+            printf("Naive matrix multiplication:          %.2f ms\n", elapsed);
+            free_matrix(C1, n);
+        }
 
         start = clock();
         double **C2 = alloc_matrix(n);
@@ -147,7 +204,7 @@ int main() {
         matmul_omp_simd(A, B, C3, n);
         end = clock();
         elapsed = (double)(end - start) * 1000 / CLOCKS_PER_SEC;
-        printf("Parallel simd multiplication:         %.2f ms\n", elapsed);
+        printf("Parallel SIMD multiplication:         %.2f ms\n", elapsed);
         free_matrix(C3, n);
 
         start = clock();
@@ -155,8 +212,17 @@ int main() {
         matmul_omp_simd_pointers(A, B, C4, n);
         end = clock();
         elapsed = (double)(end - start) * 1000 / CLOCKS_PER_SEC;
-        printf("Parallel simd with pointers:          %.2f ms\n", elapsed);
+        printf("Parallel SIMD with pointers:          %.2f ms\n", elapsed);
+
+        double **C5 = alloc_matrix(n);
+        start = clock();
+        matmul_openblas(A, B, C5, n);
+        end = clock();
+        elapsed = (double)(end - start) * 1000 / CLOCKS_PER_SEC;
+        printf("OpenBLAS cblas_dgemm:                 %.2f ms (max diff %.2e)\n",
+        elapsed, max_abs_diff(C4, C5, n)); // compare with C4 before freeing it
         free_matrix(C4, n);
+        free_matrix(C5, n);
         free_matrix(A, n);
         free_matrix(B, n);
     }

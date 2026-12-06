@@ -79,7 +79,7 @@ namespace Matmul
             MatmulParallelSimdWinogradJagged.IsUnrolled = true;
             return MatmulParallelSimdWinogradJagged.Multiply(AA, BB);
         }
-
+        
         [Benchmark]
         public double[][] Blocked() => MatmulBlocked.Multiply(AA, BB);
 
@@ -104,7 +104,7 @@ namespace Matmul
         {
             Stopwatch stopwatch;
 
-			for (int k = 0; k < 5; ++k)
+			for (int k = 0; k < 7; ++k)
             {
                 Console.Write("Enter matrix size N = ");
                 N = Console.ReadLine() is string line && int.TryParse(line, out var n) ? n : 0;
@@ -127,17 +127,17 @@ namespace Matmul
                 //Report($"Parallel SIMD Transposed: ");
                 //ParallelSimdWinograd();
                 //Report($"Parallel SIMD Winograd:   ");
-                ParallelSimdWinogradJagged();
-                Report($"Parallel SIMD Winograd Jg:");
-                Blocked();
-                Report($"Blocked C# implementation:");
+                //ParallelSimdWinogradJaggedUnrolled();
+                //Report($"Parallel SIMD Winograd Jg:");
                 //MathDotNet();
                 //Report($"MathDotNet:               ");
                 MathDotNetMKL();
                 Report($"MathDotNet MKL:           ");
                 OpenBlas();
                 Report($"OpenBlas:                 ");
-                stopwatch.Stop();
+                Blocked();
+                Report($"Blocked C# implementation:");
+               stopwatch.Stop();
             }
 
             void Report(string prompt)
