@@ -10,9 +10,9 @@ namespace Matmul
     // Dense product of jagged matrices, blocked as in GotoBLAS/BLIS. For each block of
     // columns and of k, B is packed into strips of NR columns ([strip][k][NR]), shared
     // by all threads. The threads take blocks of rows of A, pack each into panels of MR
-    // rows ([panel][k][MR]) and run an MR x NR register kernel over the strips. The
-    // strip being used stays in L1, the block of A in L2 and the packed B in L3, and
-    // every load in the kernel is unit stride. The operands are packed straight from
+    // rows ([panel][k][MR]) and run an MR x NR register kernel over the strips, a few
+    // strips at a time. The panel being used stays in L1, the block of A and the few
+    // strips in L2 and the packed B in L3, and every load in the kernel is unit stride. The operands are packed straight from
     // their rows, with zeros at the edges, and the kernel stores its tile straight
     // into the rows of the result, so nothing is copied twice. Where a single block
     // of k covers A, its rows are not packed either, but read in place.
@@ -23,7 +23,8 @@ namespace Matmul
         private static readonly int MR = Avx512F.IsSupported ? 8 : Fma.IsSupported ? 6 : 2;
         private static readonly int NR = Avx512F.IsSupported ? 16 : 8;
         //Largest depth of a block: a strip of B is KC x NR (32 KB with AVX-512, 16 KB
-        //with AVX2) and stays in L1. 128-512 were within noise of each other.
+        //with AVX2) and a panel of A, which stays in L1, KC x MR (16 KB, 12 KB).
+        //128-512 were within noise of each other.
         private const int KC = 256;
         //Rows of A per block, a multiple of MR: a block of A is MC x KC (128 KB with
         //AVX-512, 147 KB with AVX2) and stays in L2, even where L2 is 256 KB. Smaller
@@ -31,6 +32,12 @@ namespace Matmul
         private static readonly int MC = MR == 6 ? 72 : 64;
         //Values of B per block: 8 MB, the L3 of a laptop. A quarter of it was slower.
         private const int BBlock = 1 << 20;
+        //Strips that a panel of A runs across before the next panel (64 KB with AVX2,
+        //in L2 next to the block of A). Strip by strip, each tile was stored into six
+        //other rows of C, which the hardware does not prefetch: 4% slower at n = 4000
+        //(i9-10885H, 16 threads), and 6% on one core. 16 strips no longer fit in L2.
+        //Up to n = 1500 the two were within noise of each other.
+        private const int StripBlock = 4;
         //The strips are a cache line longer than KC x NR. Otherwise they are a multiple
         //of 4 KB apart and the rows that PackB writes to all of them fall in one cache set.
         private const int StripPad = 8;
@@ -279,14 +286,13 @@ namespace Matmul
 
                 //The first block of k stores the tiles, the next ones add to them
                 var add = pc > 0;
-                for (int s = g * ns / groups, sLast = (g + 1) * ns / groups; s < sLast; ++s)
+                //Each panel of A runs across a block of strips, so the tiles that follow
+                //each other lie along the same rows of C
+                for (int sb = g * ns / groups, sLast = (g + 1) * ns / groups; sb < sLast; sb += StripBlock)
                 {
-                    ref double pb = ref _packedB[_bOffset + s * stride];
-                    var j = (js + s) * NR;
-                    var cols = Math.Min(NR, _N - j);
+                    var sbLast = Math.Min(sb + StripBlock, sLast);
                     for (int ir = 0; ir < rows; ir += MR)
                     {
-                        var inside = cols == NR && rows - ir >= MR;
                         if (!inPlace)
                             SetPackedA(ref tile, ref Unsafe.Add(ref pa, ir * kc));
                         else if (rows - ir >= MR)
@@ -294,18 +300,25 @@ namespace Matmul
                         else
                             SetA(ref tile, a, i0 + ir, rows - ir);
 
-                        if (inside)
+                        for (int s = sb; s < sbLast; ++s)
                         {
-                            SetC(ref tile, c, i0 + ir);
-                            tile.J = j;
-                            tile.Add = add;
-                        }
-                        else
-                            SetEdge(ref tile, ref edge);
+                            ref double pb = ref _packedB[_bOffset + s * stride];
+                            var j = (js + s) * NR;
+                            var cols = Math.Min(NR, _N - j);
+                            var inside = cols == NR && rows - ir >= MR;
+                            if (inside)
+                            {
+                                SetC(ref tile, c, i0 + ir);
+                                tile.J = j;
+                                tile.Add = add;
+                            }
+                            else
+                                SetEdge(ref tile, ref edge);
 
-                        Kernel(ref tile, ref pb, kc);
-                        if (!inside)
-                            WriteEdge(ref edge, c, i0 + ir, j, Math.Min(MR, rows - ir), cols, add);
+                            Kernel(ref tile, ref pb, kc);
+                            if (!inside)
+                                WriteEdge(ref edge, c, i0 + ir, j, Math.Min(MR, rows - ir), cols, add);
+                        }
                     }
                 }
             }
@@ -644,15 +657,29 @@ namespace Matmul
                 rB = ref Unsafe.Add(ref rB, NR);
             }
             nint j = t.J;
-            var add = t.Add;
-            Store(ref Unsafe.Add(ref t.C0, j), c00, c01, add);
-            Store(ref Unsafe.Add(ref t.C1, j), c10, c11, add);
-            Store(ref Unsafe.Add(ref t.C2, j), c20, c21, add);
-            Store(ref Unsafe.Add(ref t.C3, j), c30, c31, add);
-            Store(ref Unsafe.Add(ref t.C4, j), c40, c41, add);
-            Store(ref Unsafe.Add(ref t.C5, j), c50, c51, add);
-            Store(ref Unsafe.Add(ref t.C6, j), c60, c61, add);
-            Store(ref Unsafe.Add(ref t.C7, j), c70, c71, add);
+            //The first block of k stores the tile, the next ones add to it
+            if (t.Add)
+            {
+                AddTo(ref Unsafe.Add(ref t.C0, j), c00, c01);
+                AddTo(ref Unsafe.Add(ref t.C1, j), c10, c11);
+                AddTo(ref Unsafe.Add(ref t.C2, j), c20, c21);
+                AddTo(ref Unsafe.Add(ref t.C3, j), c30, c31);
+                AddTo(ref Unsafe.Add(ref t.C4, j), c40, c41);
+                AddTo(ref Unsafe.Add(ref t.C5, j), c50, c51);
+                AddTo(ref Unsafe.Add(ref t.C6, j), c60, c61);
+                AddTo(ref Unsafe.Add(ref t.C7, j), c70, c71);
+            }
+            else
+            {
+                Store(ref Unsafe.Add(ref t.C0, j), c00, c01);
+                Store(ref Unsafe.Add(ref t.C1, j), c10, c11);
+                Store(ref Unsafe.Add(ref t.C2, j), c20, c21);
+                Store(ref Unsafe.Add(ref t.C3, j), c30, c31);
+                Store(ref Unsafe.Add(ref t.C4, j), c40, c41);
+                Store(ref Unsafe.Add(ref t.C5, j), c50, c51);
+                Store(ref Unsafe.Add(ref t.C6, j), c60, c61);
+                Store(ref Unsafe.Add(ref t.C7, j), c70, c71);
+            }
         }
 
         // AVX2: 6 rows by two ymm. 12 accumulators, more than the 8 that two FMA ports
@@ -698,13 +725,25 @@ namespace Matmul
                 rB = ref Unsafe.Add(ref rB, NR);
             }
             nint j = t.J;
-            var add = t.Add;
-            Store(ref Unsafe.Add(ref t.C0, j), c00, c01, add);
-            Store(ref Unsafe.Add(ref t.C1, j), c10, c11, add);
-            Store(ref Unsafe.Add(ref t.C2, j), c20, c21, add);
-            Store(ref Unsafe.Add(ref t.C3, j), c30, c31, add);
-            Store(ref Unsafe.Add(ref t.C4, j), c40, c41, add);
-            Store(ref Unsafe.Add(ref t.C5, j), c50, c51, add);
+            //The first block of k stores the tile, the next ones add to it
+            if (t.Add)
+            {
+                AddTo(ref Unsafe.Add(ref t.C0, j), c00, c01);
+                AddTo(ref Unsafe.Add(ref t.C1, j), c10, c11);
+                AddTo(ref Unsafe.Add(ref t.C2, j), c20, c21);
+                AddTo(ref Unsafe.Add(ref t.C3, j), c30, c31);
+                AddTo(ref Unsafe.Add(ref t.C4, j), c40, c41);
+                AddTo(ref Unsafe.Add(ref t.C5, j), c50, c51);
+            }
+            else
+            {
+                Store(ref Unsafe.Add(ref t.C0, j), c00, c01);
+                Store(ref Unsafe.Add(ref t.C1, j), c10, c11);
+                Store(ref Unsafe.Add(ref t.C2, j), c20, c21);
+                Store(ref Unsafe.Add(ref t.C3, j), c30, c31);
+                Store(ref Unsafe.Add(ref t.C4, j), c40, c41);
+                Store(ref Unsafe.Add(ref t.C5, j), c50, c51);
+            }
         }
 
         // Portable, for CPUs without FMA (x64 without AVX2, ARM64): 2 rows by four
@@ -745,50 +784,65 @@ namespace Matmul
                 rB = ref Unsafe.Add(ref rB, NR);
             }
             nint j = t.J;
-            var add = t.Add;
-            Store(ref Unsafe.Add(ref t.C0, j), c00, c01, c02, c03, add);
-            Store(ref Unsafe.Add(ref t.C1, j), c10, c11, c12, c13, add);
+            //The first block of k stores the tile, the next ones add to it
+            if (t.Add)
+            {
+                AddTo(ref Unsafe.Add(ref t.C0, j), c00, c01, c02, c03);
+                AddTo(ref Unsafe.Add(ref t.C1, j), c10, c11, c12, c13);
+            }
+            else
+            {
+                Store(ref Unsafe.Add(ref t.C0, j), c00, c01, c02, c03);
+                Store(ref Unsafe.Add(ref t.C1, j), c10, c11, c12, c13);
+            }
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static void Store(ref double c, Vector512<double> v0, Vector512<double> v1, bool add)
+        private static void Store(ref double c, Vector512<double> v0, Vector512<double> v1)
         {
-            if (add)
-            {
-                v0 += Vector512.LoadUnsafe(ref c);
-                v1 += Vector512.LoadUnsafe(ref c, 8);
-            }
             v0.StoreUnsafe(ref c);
             v1.StoreUnsafe(ref c, 8);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static void Store(ref double c, Vector256<double> v0, Vector256<double> v1, bool add)
+        private static void AddTo(ref double c, Vector512<double> v0, Vector512<double> v1)
         {
-            if (add)
-            {
-                v0 += Vector256.LoadUnsafe(ref c);
-                v1 += Vector256.LoadUnsafe(ref c, 4);
-            }
+            (v0 + Vector512.LoadUnsafe(ref c)).StoreUnsafe(ref c);
+            (v1 + Vector512.LoadUnsafe(ref c, 8)).StoreUnsafe(ref c, 8);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void Store(ref double c, Vector256<double> v0, Vector256<double> v1)
+        {
             v0.StoreUnsafe(ref c);
             v1.StoreUnsafe(ref c, 4);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static void Store(ref double c, Vector128<double> v0, Vector128<double> v1,
-            Vector128<double> v2, Vector128<double> v3, bool add)
+        private static void AddTo(ref double c, Vector256<double> v0, Vector256<double> v1)
         {
-            if (add)
-            {
-                v0 += Vector128.LoadUnsafe(ref c);
-                v1 += Vector128.LoadUnsafe(ref c, 2);
-                v2 += Vector128.LoadUnsafe(ref c, 4);
-                v3 += Vector128.LoadUnsafe(ref c, 6);
-            }
+            (v0 + Vector256.LoadUnsafe(ref c)).StoreUnsafe(ref c);
+            (v1 + Vector256.LoadUnsafe(ref c, 4)).StoreUnsafe(ref c, 4);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void Store(ref double c, Vector128<double> v0, Vector128<double> v1,
+            Vector128<double> v2, Vector128<double> v3)
+        {
             v0.StoreUnsafe(ref c);
             v1.StoreUnsafe(ref c, 2);
             v2.StoreUnsafe(ref c, 4);
             v3.StoreUnsafe(ref c, 6);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void AddTo(ref double c, Vector128<double> v0, Vector128<double> v1,
+            Vector128<double> v2, Vector128<double> v3)
+        {
+            (v0 + Vector128.LoadUnsafe(ref c)).StoreUnsafe(ref c);
+            (v1 + Vector128.LoadUnsafe(ref c, 2)).StoreUnsafe(ref c, 2);
+            (v2 + Vector128.LoadUnsafe(ref c, 4)).StoreUnsafe(ref c, 4);
+            (v3 + Vector128.LoadUnsafe(ref c, 6)).StoreUnsafe(ref c, 6);
         }
     }
 }

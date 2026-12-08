@@ -38,7 +38,7 @@ namespace Matmul
             b = Matrix<double>.Build.Random(N, N);
         }
 
-        
+        /*
         [Benchmark]
         public double[,] Naive() => MatmulRectangular.MultiplyNaive(A, B);
 
@@ -81,14 +81,15 @@ namespace Matmul
         }
         
         [Benchmark]
-        public double[][] Blocked() => MatmulBlocked.Multiply(AA, BB);
-
-        [Benchmark]
         public Matrix<double> MathDotNet()
         {
             LinearAlgebraControl.UseManaged();
             return a * b;
         }
+
+        */
+        [Benchmark]
+        public double[][] Blocked() => MatmulBlocked.Multiply(AA, BB);
 
         [Benchmark]
         public Matrix<double> MathDotNetMKL()
@@ -131,13 +132,13 @@ namespace Matmul
                 //Report($"Parallel SIMD Winograd Jg:");
                 //MathDotNet();
                 //Report($"MathDotNet:               ");
-                MathDotNetMKL();
-                Report($"MathDotNet MKL:           ");
-                OpenBlas();
-                Report($"OpenBlas:                 ");
                 Blocked();
                 Report($"Blocked C# implementation:");
-               stopwatch.Stop();
+                OpenBlas();
+                Report($"OpenBlas:                 ");
+                MathDotNetMKL();
+                Report($"MathDotNet MKL:           ");
+                stopwatch.Stop();
             }
 
             void Report(string prompt)
